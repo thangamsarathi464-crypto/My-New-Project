@@ -1,0 +1,109 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}ElectroVision{% endblock %} | ElectroVision</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+{% set role = session.get('role') %}
+{% set ep = request.endpoint %}
+<div class="shell">
+
+    <aside class="sidebar" id="sidebar">
+        <a class="brand" href="{{ url_for('dashboard') }}">
+            <span class="brand-mark">{{ icon('bolt') }}</span>
+            <span class="brand-name">ElectroVision
+                <span class="brand-sub">Showroom manager</span>
+            </span>
+        </a>
+
+        {% set groups = [
+            (none, [('dashboard', 'dashboard', 'Dashboard', '#a5b4fc')]),
+            ('Sales', [
+                ('sales', 'sale', 'Record sale', '#6ee7b7'),
+                ('sales_history', 'list', 'Sales history', '#fcd34d'),
+                ('showroom', 'store', 'Showrooms', '#f9a8d4'),
+                ('products', 'box', 'Products', '#67e8f9')]),
+            ('Predictions', [
+                ('prediction', 'target', 'Predict purchase', '#fda4af'),
+                ('recommendation', 'spark', 'Recommendations', '#fde047'),
+                ('history', 'clock', 'Prediction history', '#a5f3fc')]),
+        ] %}
+        {% set owner_links = [
+            ('stock', 'box', 'Stock', '#86efac'),
+            ('stock_log', 'log', 'Stock log', '#fdba74'),
+            ('customers', 'users', 'Customers', '#f0abfc'),
+            ('reports', 'file', 'Reports', '#93c5fd'),
+            ('sales_analytics', 'chart', 'Sales analytics', '#5eead4'),
+            ('model_insights', 'model', 'Model insights', '#c4b5fd'),
+            ('dataset', 'database', 'Training data', '#fde68a'),
+            ('admin', 'shield', 'Admin', '#fca5a5')] %}
+
+        <nav class="nav">
+            {% for label, links in groups %}
+                {% if label %}<div class="nav-group">{{ label }}</div>{% endif %}
+                {% for name, ic, text, color in links %}
+                <a href="{{ url_for(name) }}" class="{{ 'active' if ep == name }}" style="--c: {{ color }}">{{ icon(ic) }}{{ text }}</a>
+                {% endfor %}
+            {% endfor %}
+
+            {% if role == 'owner' %}
+                <div class="nav-group">Owner</div>
+                {% for name, ic, text, color in owner_links %}
+                <a href="{{ url_for(name) }}" class="{{ 'active' if ep == name }}" style="--c: {{ color }}">{{ icon(ic) }}{{ text }}</a>
+                {% endfor %}
+            {% endif %}
+        </nav>
+
+        <div class="side-foot">
+            <div class="user-chip">
+                <span class="avatar">{{ (session.get('username') or '?')[0]|upper }}</span>
+                <div>
+                    <strong>{{ session.get('username') }}</strong>
+                    <span>{{ 'Owner' if role == 'owner' else 'Shopkeeper' }}</span>
+                </div>
+                <a class="logout" href="{{ url_for('admin_logout') }}" title="Log out" aria-label="Log out">{{ icon('logout') }}</a>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main">
+        <div class="mobilebar">
+            <button type="button" id="navToggle" aria-label="Open menu">{{ icon('menu') }}</button>
+            <strong>ElectroVision</strong>
+        </div>
+
+        <div class="content">
+            <header class="page-head">
+                <div>
+                    <h1>{% block heading %}{% endblock %}</h1>
+                    {% block sub %}{% endblock %}
+                </div>
+                <div class="page-actions">{% block actions %}{% endblock %}</div>
+            </header>
+
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById("navToggle").addEventListener("click", function () {
+        document.body.classList.toggle("nav-open");
+    });
+    document.addEventListener("click", function (e) {
+        if (document.body.classList.contains("nav-open") && !e.target.closest(".sidebar") && !e.target.closest("#navToggle")) {
+            document.body.classList.remove("nav-open");
+        }
+    });
+</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

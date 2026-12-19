@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Record sale{% endblock %}
+{% block heading %}Record sale{% endblock %}
+{% block sub %}<p>Pick a product from available stock. Details fill in automatically and the stock reduces when you save.</p>{% endblock %}
+{% block actions %}<a class="btn" href="{{ url_for('sales_history') }}">Sales history</a>{% endblock %}
+
+{% block content %}
+<div style="max-width: 860px;">
+{% if success %}<div class="notice ok" role="status">{{ success }}</div>{% endif %}
+{% if error %}<div class="notice danger" role="alert">{{ error }}</div>{% endif %}
+
+{% if stock_products %}
+<section class="panel">
+    <form action="/add_sale" method="POST" id="salesForm">
+
+        <div class="form-section">Product</div>
+        <div class="form-grid">
+            <div class="field full">
+                <label for="stock_product">Available stock</label>
+                <select id="stock_product" required>
+                    <option value="">Choose a product</option>
+                    {% for product in stock_products %}
+                    <option
+                        value="{{ product.stock_id }}"
+                        data-showroom="{{ product.showroom_name }}"
+                        data-category="{{ product.product_category }}"
+                        data-brand="{{ product.product_brand }}"
+                        data-name="{{ product.product_name }}"
+                        data-price="{{ product.unit_price }}"
+                        data-quantity="{{ product.quantity }}">
+                        {{ product.showroom_name }} - {{ product.product_name }} ({{ product.quantity }} in stock)
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="showroom_name">Showroom</label>
+                <input type="text" id="showroom_name" name="showroom_name" placeholder="Fills automatically" readonly required>
+            </div>
+            <div class="field">
+                <label for="product_category">Category</label>
+                <input type="text" id="product_category" name="product_category" placeholder="Fills automatically" readonly required>
+            </div>
+            <div class="field">
+                <label for="product_brand">Brand</label>
+                <input type="text" id="product_brand" name="product_brand" placeholder="Fills automatically" readonly required>
+            </div>
+            <div class="field">
+                <label for="product_name">Product name</label>
+                <input type="text" id="product_name" name="product_name" placeholder="Fills automatically" readonly required>
+            </div>
+        </div>
+
+        <div class="form-section">Sale</div>
+        <div class="form-grid">
+            <div class="field">
+                <label for="quantity">Quantity</label>
+                <input type="number" id="quantity" name="quantity" min="1" step="1" placeholder="How many?" required>
+                <small id="available_text"></small>
+            </div>
+            <div class="field">
+                <label for="unit_price">Unit price (₹)</label>
+                <input type="number" id="unit_price" name="unit_price" min="0.01" step="0.01" placeholder="Fills automatically" readonly required>
+            </div>
+        </div>
+
+        <div class="total-box">
+            <div><span>Total amount</span><strong id="totalAmount">₹0.00</strong></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Save sale</button>
+    </form>
+</section>
+{% else %}
+<div class="panel">
+    <div class="empty">
+        <h3>No products in stock</h3>
+        Sales can only be recorded for products that have stock.
+        {% if session.get('role') == 'owner' %}<br><a class="btn btn-primary" href="{{ url_for('stock') }}">Add stock</a>{% else %}<br>Ask the owner to add stock.{% endif %}
+    </div>
+</div>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const stockDropdown = document.getElementById("stock_product");
+
+if (stockDropdown) {
+    const showroom = document.getElementById("showroom_name");
+    const category = document.getElementById("product_category");
+    const brand = document.getElementById("product_brand");
+    const name = document.getElementById("product_name");
+    const price = document.getElementById("unit_price");
+    const quantity = document.getElementById("quantity");
+    const availableText = document.getElementById("available_text");
+    const totalAmount = document.getElementById("totalAmount");
+    const salesForm = document.getElementById("salesForm");
+    const submitBtn = document.getElementById("submitBtn");
+
+    let available = 0;
+
+    function clearFields() {
+        showroom.value = "";
+        category.value = "";
+        brand.value = "";
+        name.value = "";
+        price.value = "";
+        quantity.value = "";
+        quantity.removeAttribute("max");
+        available = 0;
+        availableText.textContent = "";
+        totalAmount.textContent = "₹0.00";
+    }
+
+    function calculateTotal() {
+        const total = (Number(price.value) || 0) * (Number(quantity.value) || 0);
+        totalAmount.textContent = "₹" + total.toLocaleString("en-IN", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    stockDropdown.addEventListener("change", function () {
+        const selected = this.options[this.selectedIndex];
+
+        if (!selected.value) {
+            clearFields();
+            return;
+        }
+
+        showroom.value = selected.dataset.showroom;
+        category.value = selected.dataset.category;
+        brand.value = selected.dataset.brand;
+        name.value = selected.dataset.name;
+        price.value = selected.dataset.price;
+        available = parseInt(selected.dataset.quantity, 10);
+        quantity.value = "";
+        quantity.max = available;
+        availableText.style.color = "#15803d";
+        availableText.textContent = available + " units available";
+        calculateTotal();
+    });
+
+    quantity.addEventListener("input", function () {
+        const qty = Number(this.value);
+
+        if (this.value !== "" && qty > available) {
+            availableText.style.color = "#b42318";
+            availableText.textContent = "Only " + available + " units available.";
+        } else {
+            availableText.style.color = "#15803d";
+            availableText.textContent = available > 0 ? available + " units available" : "";
+        }
+
+        calculateTotal();
+    });
+
+    salesForm.addEventListener("submit", function (event) {
+        const selected = stockDropdown.options[stockDropdown.selectedIndex];
+        const entered = Number(quantity.value);
+
+        if (!selected || !selected.value) {
+            event.preventDefault();
+            alert("Please select a product from available stock.");
+            return;
+        }
+
+        if (!Number.isInteger(entered) || entered < 1 || entered > available) {
+            event.preventDefault();
+            alert("Enter a valid quantity. Available stock: " + available);
+            return;
+        }
+
+        if (Number(price.value) <= 0) {
+            event.preventDefault();
+            alert("Invalid product price.");
+            return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Saving...";
+    });
+}
+</script>
+{% endblock %}

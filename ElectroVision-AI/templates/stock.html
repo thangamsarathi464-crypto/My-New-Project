@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Stock{% endblock %}
+{% block heading %}Stock{% endblock %}
+{% block sub %}<p>Add new products and adjust quantities. Every change is saved in the stock log.</p>{% endblock %}
+{% block actions %}<a class="btn" href="{{ url_for('stock_log') }}">View stock log</a>{% endblock %}
+
+{% block content %}
+<div class="stats">
+    <div class="stat blue">
+        <div class="label">Products</div>
+        <div class="value">{{ stock_stats.total_products }}</div>
+    </div>
+    <div class="stat slate">
+        <div class="label">Items in stock</div>
+        <div class="value">{{ "{:,}".format(stock_stats.total_quantity|int) }}</div>
+    </div>
+    <div class="stat {{ 'amber' if stock_stats.low_stock else '' }}">
+        <div class="label">Low stock (5 or fewer)</div>
+        <div class="value">{{ stock_stats.low_stock }}</div>
+    </div>
+</div>
+
+<section class="panel">
+    <div class="panel-head"><h2>Add new product</h2><span class="hint">For existing products, use Update in the table below.</span></div>
+    <form action="{{ url_for('add_stock') }}" method="POST">
+        <div class="form-grid">
+            <div class="field">
+                <label for="showroom_name">Showroom</label>
+                <input type="text" id="showroom_name" name="showroom_name" placeholder="e.g. Showroom 1" required>
+            </div>
+            <div class="field">
+                <label for="product_category">Category</label>
+                <select id="product_category" name="product_category" required>
+                    <option value="">Select category</option>
+                    <option value="Smartphone">Smartphone</option>
+                    <option value="Laptop">Laptop</option>
+                    <option value="Television">Television</option>
+                    <option value="Tablet">Tablet</option>
+                    <option value="Accessories">Accessories</option>
+                    <option value="Smartwatch">Smartwatch</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="product_brand">Brand</label>
+                <input type="text" id="product_brand" name="product_brand" placeholder="Samsung, Apple, HP" required>
+            </div>
+            <div class="field">
+                <label for="product_name">Product name</label>
+                <input type="text" id="product_name" name="product_name" required>
+            </div>
+            <div class="field">
+                <label for="quantity">Quantity</label>
+                <input type="number" id="quantity" name="quantity" min="0" required>
+            </div>
+            <div class="field">
+                <label for="unit_price">Unit price (₹)</label>
+                <input type="number" id="unit_price" name="unit_price" min="0" step="0.01" required>
+            </div>
+        </div>
+        <div style="margin-top:18px;">
+            <button type="submit" class="btn btn-primary">{{ icon('plus') }}Add product</button>
+        </div>
+    </form>
+</section>
+
+<section class="panel flush">
+    <div class="panel-head">
+        <h2>Inventory</h2>
+        <input type="search" id="searchInput" placeholder="Search products" aria-label="Search products" style="max-width:260px;">
+    </div>
+    <div class="table-wrap">
+        <table id="stockTable">
+            <thead>
+                <tr>
+                    <th>Product</th><th>Showroom</th><th>Category</th>
+                    <th class="num">Quantity</th><th class="num">Unit price</th><th>Updated</th><th>Update stock</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for item in stock_records %}
+                <tr>
+                    <td>
+                        <div class="strong">{{ item.product_name }}</div>
+                        <div class="muted" style="font-size:13px;">{{ item.product_brand }}</div>
+                    </td>
+                    <td>{{ item.showroom_name }}</td>
+                    <td>{{ item.product_category }}</td>
+                    <td class="num">
+                        {% if item.quantity <= 5 %}
+                            <span class="pill warn">{{ item.quantity }} left</span>
+                        {% else %}
+                            <span class="strong">{{ item.quantity }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="num">₹{{ "{:,.2f}".format(item.unit_price|float) }}</td>
+                    <td class="nowrap muted">{{ item.updated_at }}</td>
+                    <td>
+                        <form class="update-form" action="{{ url_for('update_stock') }}" method="POST"
+                              onsubmit="return confirmStockUpdate(this);" style="display:flex;gap:6px;align-items:center;">
+                            <input type="hidden" name="stock_id" value="{{ item.stock_id }}">
+                            <select name="action" aria-label="Choose stock action" style="width:auto;padding:7px 8px;">
+                                <option value="add">Add</option>
+                                <option value="remove">Remove</option>
+                            </select>
+                            <input type="number" name="quantity" min="1" step="1" placeholder="Qty"
+                                   aria-label="Quantity to add or remove" required style="width:78px;padding:7px 8px;">
+                            <button type="submit" class="btn btn-sm">Update</button>
+                        </form>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7"><div class="empty"><h3>No stock yet</h3>Add your first product using the form above.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmStockUpdate(form) {
+    const action = form.querySelector('select[name="action"]').value;
+    const quantityInput = form.querySelector('input[name="quantity"]');
+    const amount = Number(quantityInput.value);
+
+    if (!Number.isInteger(amount) || amount <= 0) {
+        alert("Please enter a whole number greater than zero.");
+        quantityInput.focus();
+        return false;
+    }
+
+    return confirm("Are you sure you want to " + (action === "add" ? "add" : "remove") +
+                   " " + amount + " item(s) for this product?");
+}
+
+document.getElementById("searchInput").addEventListener("input", function () {
+    const value = this.value.toLowerCase();
+    document.querySelectorAll("#stockTable tbody tr").forEach(function (row) {
+        row.style.display = row.innerText.toLowerCase().includes(value) ? "" : "none";
+    });
+});
+</script>
+{% endblock %}

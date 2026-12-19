@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>{% endblock %}
+{% block heading %}Reports{% endblock %}
+{% block sub %}<p>Business summary with showroom, category and monthly breakdowns.</p>{% endblock %}
+{% block actions %}
+    <button type="button" class="btn" onclick="window.print()">Print</button>
+    <button type="button" class="btn btn-primary" onclick="downloadCSV()">Download CSV</button>
+{% endblock %}
+
+{% block content %}
+<div class="stats">
+    <div class="stat blue"><div class="label">Sales orders</div><div class="value">{{ stats.get('total_orders', 0) or 0 }}</div></div>
+    <div class="stat slate"><div class="label">Products sold</div><div class="value">{{ stats.get('total_products', 0) or 0 }}</div></div>
+    <div class="stat"><div class="label">Total revenue</div><div class="value">₹{{ "{:,.2f}".format((stats.get('total_revenue', 0) or 0)|float) }}</div></div>
+    <div class="stat amber"><div class="label">Average order value</div><div class="value">₹{{ "{:,.2f}".format((stats.get('average_order_value', 0) or 0)|float) }}</div></div>
+</div>
+
+<div class="grid-eq">
+    <section class="panel"><div class="panel-head"><h2>Revenue by showroom</h2></div><div class="chart-box short"><canvas id="showroomChart"></canvas></div></section>
+    <section class="panel"><div class="panel-head"><h2>Revenue by category</h2></div><div class="chart-box short"><canvas id="categoryChart"></canvas></div></section>
+</div>
+<section class="panel"><div class="panel-head"><h2>Monthly revenue</h2></div><div class="chart-box short"><canvas id="monthlyChart"></canvas></div></section>
+
+<section class="panel flush">
+    <div class="panel-head"><h2>Showroom details</h2></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Showroom</th><th class="num">Orders</th><th class="num">Products sold</th><th class="num">Revenue</th></tr></thead>
+            <tbody>
+            {% for item in showroom_data %}
+                <tr>
+                    <td class="strong">{{ item.showroom_name }}</td>
+                    <td class="num">{{ item.total_orders }}</td>
+                    <td class="num">{{ item.total_products }}</td>
+                    <td class="num strong">₹{{ "{:,.2f}".format((item.revenue or 0)|float) }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4"><div class="empty">No showroom sales data yet.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel flush">
+    <div class="panel-head"><h2>Recent sales</h2></div>
+    <div class="table-wrap">
+        <table id="salesTable">
+            <thead>
+                <tr><th>Sale ID</th><th>Showroom</th><th>Product</th><th>Brand</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Total</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+            {% for sale in recent_records %}
+                <tr>
+                    <td class="muted">#{{ sale.sale_id }}</td>
+                    <td>{{ sale.showroom_name }}</td>
+                    <td class="strong">{{ sale.product_name }}</td>
+                    <td>{{ sale.product_brand }}</td>
+                    <td class="num">{{ sale.quantity }}</td>
+                    <td class="num">₹{{ sale.unit_price }}</td>
+                    <td class="num strong">₹{{ sale.total_amount }}</td>
+                    <td class="nowrap">{{ sale.sale_date }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="8"><div class="empty">No sales recorded yet.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<script id="showroomData" type="application/json">{{ showroom_data | tojson }}</script>
+<script id="categoryData" type="application/json">{{ category_data | tojson }}</script>
+<script id="monthlyData" type="application/json">{{ monthly_data | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const read = id => JSON.parse(document.getElementById(id).textContent);
+const showroomData = read("showroomData");
+const categoryData = read("categoryData");
+const monthlyData = read("monthlyData");
+
+Chart.defaults.font.family = '"IBM Plex Sans", sans-serif';
+Chart.defaults.color = "#6a778a";
+Chart.defaults.animation = { duration: 1500, easing: "easeOutQuart" };
+
+const rupee = v => "₹" + Number(v).toLocaleString("en-IN");
+const grid = { color: "#eceff4" };
+const palette = ["#6366f1", "#ec4899", "#f59e0b", "#10b981", "#06b6d4", "#8b5cf6", "#ef4444"];
+
+function draw(id, data, make) {
+    const canvas = document.getElementById(id);
+    if (!data.length) {
+        canvas.parentElement.innerHTML = '<div class="empty">No sales recorded yet.</div>';
+        return;
+    }
+    new Chart(canvas, make());
+}
+
+draw("showroomChart", showroomData, () => ({
+    type: "bar",
+    data: { labels: showroomData.map(i => i.showroom_name), datasets: [{ data: showroomData.map(i => Number(i.revenue)), backgroundColor: palette, borderRadius: 4, maxBarThickness: 56 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => rupee(c.parsed.y) } } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: grid, ticks: { callback: rupee } } } }
+}));
+
+draw("categoryChart", categoryData, () => ({
+    type: "doughnut",
+    data: { labels: categoryData.map(i => i.product_category), datasets: [{ data: categoryData.map(i => Number(i.revenue || i.total_revenue || 0)), backgroundColor: palette, borderColor: "#fff", borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "right", labels: { usePointStyle: true, padding: 14 } }, tooltip: { callbacks: { label: c => c.label + ": " + rupee(c.parsed) } } } }
+}));
+
+draw("monthlyChart", monthlyData, () => ({
+    type: "line",
+    data: { labels: monthlyData.map(i => i.month), datasets: [{ data: monthlyData.map(i => Number(i.revenue)), borderColor: "#6366f1", backgroundColor: "rgba(99,102,241,.16)", fill: true, tension: 0.25, borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: "#fff", pointBorderColor: "#6366f1", pointBorderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: "index" }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => rupee(c.parsed.y) } } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: grid, ticks: { callback: rupee } } } }
+}));
+
+function downloadCSV() {
+    const table = document.getElementById("salesTable");
+    const rows = Array.from(table.querySelectorAll("tr"));
+    const csv = rows.map(function (row) {
+        return Array.from(row.querySelectorAll("th, td")).map(function (cell) {
+            return '"' + cell.innerText.replace(/"/g, '""') + '"';
+        }).join(",");
+    }).join("\n");
+
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.download = "ElectroVision_Sales_Report.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}

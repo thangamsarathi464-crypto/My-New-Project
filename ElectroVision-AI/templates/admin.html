@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>{% endblock %}
+{% block heading %}Admin{% endblock %}
+{% block sub %}<p>Owner overview: sales, predictions and showroom performance.</p>{% endblock %}
+{% block actions %}
+    <a class="btn" href="{{ url_for('stock_log') }}">Stock log</a>
+    <a class="btn btn-primary" href="{{ url_for('stock') }}">Manage stock</a>
+{% endblock %}
+
+{% block content %}
+<div class="stats">
+    <div class="stat blue"><div class="label">Sales orders</div><div class="value">{{ sales_stats.total_orders }}</div></div>
+    <div class="stat slate"><div class="label">Products sold</div><div class="value">{{ sales_stats.total_products }}</div></div>
+    <div class="stat"><div class="label">Total revenue</div><div class="value">₹{{ "{:,.2f}".format((sales_stats.total_revenue or 0)|float) }}</div></div>
+    <div class="stat amber"><div class="label">AI predictions</div><div class="value">{{ prediction_stats.total_predictions }}</div></div>
+</div>
+
+<div class="grid-2" style="grid-template-columns: 1.5fr 1fr;">
+    <section class="panel">
+        <div class="panel-head"><h2>Showroom revenue</h2></div>
+        <div class="chart-box"><canvas id="showroomChart"></canvas></div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Prediction overview</h2></div>
+        <div class="rows">
+            <div class="row"><span>Total predictions</span><strong>{{ prediction_stats.total_predictions }}</strong></div>
+            <div class="row"><span>Likely to purchase</span><strong>{{ prediction_stats.likely_count }}</strong></div>
+            <div class="row"><span>Unlikely to purchase</span><strong>{{ prediction_stats.unlikely_count }}</strong></div>
+        </div>
+        <a class="btn" style="margin-top:14px;" href="{{ url_for('model_insights') }}">Model insights</a>
+    </section>
+</div>
+
+<section class="panel flush">
+    <div class="panel-head"><h2>Showroom sales</h2></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Showroom</th><th class="num">Orders</th><th class="num">Revenue</th></tr></thead>
+            <tbody>
+            {% for item in showroom_data %}
+                <tr>
+                    <td class="strong">{{ item.showroom_name }}</td>
+                    <td class="num">{{ item.total_orders }}</td>
+                    <td class="num strong">₹{{ item.revenue }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="3"><div class="empty">No showroom sales data yet.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel flush">
+    <div class="panel-head"><h2>Recent sales</h2><a href="{{ url_for('sales_history') }}">View all</a></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>ID</th><th>Showroom</th><th>Product</th><th>Brand</th><th class="num">Qty</th><th class="num">Total</th><th>Date</th></tr></thead>
+            <tbody>
+            {% for item in recent_sales %}
+                <tr>
+                    <td class="muted">#{{ item.sale_id }}</td>
+                    <td>{{ item.showroom_name }}</td>
+                    <td class="strong">{{ item.product_name }}</td>
+                    <td>{{ item.product_brand }}</td>
+                    <td class="num">{{ item.quantity }}</td>
+                    <td class="num strong">₹{{ item.total_amount }}</td>
+                    <td class="nowrap">{{ item.sale_date }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7"><div class="empty">No recent sales.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<script id="showroomData" type="application/json">{{ showroom_data | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const showroomData = JSON.parse(document.getElementById("showroomData").textContent);
+const canvas = document.getElementById("showroomChart");
+
+Chart.defaults.font.family = '"IBM Plex Sans", sans-serif';
+Chart.defaults.color = "#6a778a";
+Chart.defaults.animation = { duration: 1500, easing: "easeOutQuart" };
+
+if (showroomData.length) {
+    new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: showroomData.map(i => i.showroom_name),
+            datasets: [{ data: showroomData.map(i => Number(i.revenue)), backgroundColor: ["#6366f1", "#ec4899", "#f59e0b", "#10b981", "#06b6d4", "#8b5cf6", "#ef4444"], borderRadius: 4, maxBarThickness: 70 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => "₹" + Number(c.raw).toLocaleString("en-IN") } } },
+            scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: "#eceff4" }, ticks: { callback: v => "₹" + Number(v).toLocaleString("en-IN") } } }
+        }
+    });
+} else {
+    canvas.parentElement.innerHTML = '<div class="empty">No showroom sales yet.</div>';
+}
+</script>
+{% endblock %}

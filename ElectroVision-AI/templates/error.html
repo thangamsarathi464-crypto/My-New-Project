@@ -1,0 +1,15 @@
+{% extends "base.html" if session.get('role') else "bare.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ '' }}{% endblock %}
+{% block content %}
+<div class="error-box" style="margin: 8vh auto 0;">
+    <div class="code">{{ code }}</div>
+    <h1>{{ title }}</h1>
+    <p>{{ message }}</p>
+    {% if session.get('role') %}
+        <a class="btn btn-primary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+    {% else %}
+        <a class="btn btn-primary" href="{{ url_for('admin_login') }}">Go to sign in</a>
+    {% endif %}
+</div>
+{% endblock %}

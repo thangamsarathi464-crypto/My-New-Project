@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Prediction history{% endblock %}
+{% block heading %}Prediction history{% endblock %}
+{% block sub %}<p>All saved customer purchase predictions.</p>{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{{ url_for('prediction') }}">New prediction</a>{% endblock %}
+
+{% block content %}
+<div class="stats">
+    <div class="stat blue">
+        <div class="label">Total predictions</div>
+        <div class="value">{{ stats.total if stats and stats.total is defined else records|length }}</div>
+    </div>
+    <div class="stat">
+        <div class="label">Likely to purchase</div>
+        <div class="value">{{ stats.likely_count if stats and stats.likely_count is defined else 0 }}</div>
+    </div>
+    <div class="stat red">
+        <div class="label">Unlikely to purchase</div>
+        <div class="value">{{ stats.unlikely_count if stats and stats.unlikely_count is defined else 0 }}</div>
+    </div>
+</div>
+
+<section class="panel flush">
+    <div class="panel-head">
+        <h2>Records</h2>
+        <input type="search" id="searchInput" placeholder="Search category, brand or result" aria-label="Search predictions" autocomplete="off" style="max-width:300px;">
+    </div>
+    <p class="muted" id="resultCount" style="margin:0 22px 10px;font-size:13px;"></p>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th><th>Category</th><th>Brand</th><th class="num">Price</th><th class="num">Age</th>
+                    <th>Gender</th><th class="num">Frequency</th><th class="num">Satisfaction</th>
+                    <th>Prediction</th><th class="num">Probability</th><th>Date</th>
+                </tr>
+            </thead>
+            <tbody id="historyTable">
+            {% for record in records %}
+                <tr class="record-row">
+                    <td class="muted">{{ record.id }}</td>
+                    <td>{{ record.product_category or '-' }}</td>
+                    <td>{{ record.product_brand or '-' }}</td>
+                    <td class="num">₹{{ record.product_price or 0 }}</td>
+                    <td class="num">{{ record.customer_age or '-' }}</td>
+                    <td>{% if record.customer_gender == 0 %}Male{% elif record.customer_gender == 1 %}Female{% else %}-{% endif %}</td>
+                    <td class="num">{{ record.purchase_frequency if record.purchase_frequency is not none else '-' }}</td>
+                    <td class="num">{{ record.customer_satisfaction if record.customer_satisfaction is not none else '-' }}</td>
+                    <td>
+                        {% if record.prediction_result and "Likely" in record.prediction_result and "Unlikely" not in record.prediction_result %}
+                            <span class="pill ok">{{ record.prediction_result }}</span>
+                        {% else %}
+                            <span class="pill danger">{{ record.prediction_result or 'Unknown' }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="num">
+                        {% if record.purchase_probability is defined and record.purchase_probability is not none %}
+                            {{ "%.1f"|format(record.purchase_probability|float) }}%
+                        {% else %}<span class="muted">Not saved</span>{% endif %}
+                    </td>
+                    <td class="nowrap">{{ record.prediction_date or '-' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="11"><div class="empty"><h3>No predictions yet</h3>Predictions you make are saved here.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <div id="noResults" class="empty" style="display:none;">No matching records.</div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const searchInput = document.getElementById("searchInput");
+const rows = document.querySelectorAll(".record-row");
+const resultCount = document.getElementById("resultCount");
+const noResults = document.getElementById("noResults");
+
+function filterRecords() {
+    const value = searchInput.value.toLowerCase().trim();
+    let visible = 0;
+
+    rows.forEach(function (row) {
+        const match = row.textContent.toLowerCase().includes(value);
+        row.style.display = match ? "" : "none";
+        if (match) visible++;
+    });
+
+    resultCount.textContent = rows.length ? "Showing " + visible + " of " + rows.length + " records" : "";
+    noResults.style.display = (visible === 0 && rows.length > 0) ? "block" : "none";
+}
+
+searchInput.addEventListener("input", filterRecords);
+filterRecords();
+</script>
+{% endblock %}

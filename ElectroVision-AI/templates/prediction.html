@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Predict purchase{% endblock %}
+{% block heading %}Predict purchase{% endblock %}
+{% block sub %}<p>Enter the customer and product details to see how likely this customer is to buy.</p>{% endblock %}
+{% block actions %}<a class="btn" href="{{ url_for('history') }}">Prediction history</a>{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="grid-template-columns: 1.5fr 1fr;">
+    <section class="panel">
+        <form action="/predict" method="POST">
+            <div class="form-section">Customer</div>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="customer_name">Customer name</label>
+                    <input type="text" id="customer_name" name="customer_name" required>
+                </div>
+                <div class="field">
+                    <label for="phone">Phone number</label>
+                    <input type="tel" id="phone" name="phone" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" required>
+                </div>
+                <div class="field">
+                    <label for="customer_age">Age</label>
+                    <input type="number" id="customer_age" name="customer_age" min="18" max="100" required>
+                </div>
+                <div class="field">
+                    <label for="customer_gender">Gender</label>
+                    <select id="customer_gender" name="customer_gender" required>
+                        <option value="" disabled selected>Select</option>
+                        <option value="0">Male</option>
+                        <option value="1">Female</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="purchase_frequency">Purchases made before</label>
+                    <input type="number" id="purchase_frequency" name="purchase_frequency" min="0" required>
+                </div>
+                <div class="field">
+                    <label for="customer_satisfaction">Satisfaction</label>
+                    <select id="customer_satisfaction" name="customer_satisfaction" required>
+                        <option value="" disabled selected>Select</option>
+                        <option value="1">1 - Very low</option>
+                        <option value="2">2 - Low</option>
+                        <option value="3">3 - Average</option>
+                        <option value="4">4 - Good</option>
+                        <option value="5">5 - Excellent</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-section">Product</div>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="product_category">Category</label>
+                    <select id="product_category" name="product_category" required>
+                        <option value="" disabled selected>Select</option>
+                        <option value="Smartphones">Smartphones</option>
+                        <option value="Smart Watches">Smart Watches</option>
+                        <option value="Tablets">Tablets</option>
+                        <option value="Laptops">Laptops</option>
+                        <option value="Headphones">Headphones</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="product_brand">Brand</label>
+                    <select id="product_brand" name="product_brand" required>
+                        <option value="" disabled selected>Select</option>
+                        <option value="Samsung">Samsung</option>
+                        <option value="Sony">Sony</option>
+                        <option value="Apple">Apple</option>
+                        <option value="HP">HP</option>
+                        <option value="Other Brands">Other brands</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="product_price">Price (₹)</label>
+                    <input type="number" id="product_price" name="product_price" min="0" step="0.01" required>
+                </div>
+            </div>
+
+            <div style="margin-top:22px;">
+                <button class="btn btn-primary btn-block" type="submit">Predict purchase</button>
+            </div>
+        </form>
+    </section>
+
+    <div>
+        <section class="panel">
+            <div class="panel-head"><h2>Result</h2></div>
+            {% if prediction_result %}
+                {% set likely = 'Likely' in prediction_result and 'Unlikely' not in prediction_result %}
+                <div class="notice {{ 'ok' if likely else 'danger' }}" style="margin-bottom:14px;">
+                    <strong style="font-size:18px;">{{ prediction_result }}</strong>
+                </div>
+                <div class="rows">
+                    <div class="row"><span>Purchase probability</span><strong>{{ purchase_probability }}%</strong></div>
+                </div>
+                <div class="bar" style="margin-top:6px;"><i style="width: {{ purchase_probability }}%; background: {{ 'linear-gradient(90deg,#10b981,#06b6d4)' if likely else 'linear-gradient(90deg,#f43f5e,#f59e0b)' }};"></i></div>
+                <p class="muted" style="margin:14px 0 0;font-size:13.5px;">This result is saved in prediction history.</p>
+            {% else %}
+                <p class="muted" style="margin:0;">Fill in the form and press Predict purchase. The result appears here.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><h2>About the model</h2></div>
+            <p class="muted" style="margin:0 0 12px;">A Random Forest model trained on 9,000 customer records. It was right about 94% of the time on records it had not seen.</p>
+            {% if session.get('role') == 'owner' %}<a href="{{ url_for('model_insights') }}">See model insights</a>{% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

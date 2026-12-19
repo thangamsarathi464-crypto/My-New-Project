@@ -1,0 +1,4 @@
+-- Replace this file with your own database export:
+-- MySQL Workbench -> Server -> Data Export -> select electronics_db
+-- -> "Export to Self-Contained File" -> save over this file.
+-- Anyone can then recreate your tables and data with: Server -> Data Import.

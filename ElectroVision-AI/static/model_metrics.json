@@ -1,0 +1,63 @@
+{
+  "records": 9000,
+  "test_records": 1800,
+  "models": [
+    {
+      "name": "Random Forest (used in app)",
+      "accuracy": 94.0,
+      "precision": 93.76,
+      "recall": 95.78,
+      "f1": 94.76,
+      "roc_auc": 94.05,
+      "cv_accuracy": 95.14
+    },
+    {
+      "name": "Logistic Regression",
+      "accuracy": 85.89,
+      "precision": 87.4,
+      "recall": 87.75,
+      "f1": 87.57,
+      "roc_auc": 92.09,
+      "cv_accuracy": 85.47
+    },
+    {
+      "name": "Gradient Boosting",
+      "accuracy": 94.0,
+      "precision": 93.76,
+      "recall": 95.78,
+      "f1": 94.76,
+      "roc_auc": 93.42,
+      "cv_accuracy": 95.28
+    }
+  ],
+  "feature_importance": [
+    {
+      "feature": "CustomerGender",
+      "importance": 29.39
+    },
+    {
+      "feature": "CustomerSatisfaction",
+      "importance": 26.94
+    },
+    {
+      "feature": "CustomerAge",
+      "importance": 25.65
+    },
+    {
+      "feature": "ProductPrice",
+      "importance": 8.51
+    },
+    {
+      "feature": "PurchaseFrequency",
+      "importance": 5.2
+    },
+    {
+      "feature": "ProductBrand",
+      "importance": 2.2
+    },
+    {
+      "feature": "ProductCategory",
+      "importance": 2.11
+    }
+  ]
+}

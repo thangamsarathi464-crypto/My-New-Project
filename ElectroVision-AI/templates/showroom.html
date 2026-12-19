@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Showrooms{% endblock %}
+{% block heading %}Showrooms{% endblock %}
+{% block sub %}<p>Our two branches.</p>{% endblock %}
+{% block content %}
+<div class="grid-eq">
+    <section class="panel">
+        <div class="panel-head"><h2>Showroom 1 - Main branch</h2><span class="pill ok">Open</span></div>
+        <div class="rows">
+            <div class="row"><span>Location</span><strong>Trichy, Tamil Nadu</strong></div>
+            <div class="row"><span>Sells</span><strong>Mobiles, laptops, televisions</strong></div>
+            <div class="row"><span>Staff</span><strong>12</strong></div>
+            <div class="row"><span>Hours</span><strong>9:00 AM - 9:00 PM</strong></div>
+        </div>
+        <a class="btn" style="margin-top:14px;" href="{{ url_for('products') }}">View products</a>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Showroom 2 - City branch</h2><span class="pill ok">Open</span></div>
+        <div class="rows">
+            <div class="row"><span>Location</span><strong>Manapparai, Tamil Nadu</strong></div>
+            <div class="row"><span>Sells</span><strong>Mobiles, accessories, home appliances</strong></div>
+            <div class="row"><span>Staff</span><strong>8</strong></div>
+            <div class="row"><span>Hours</span><strong>10:00 AM - 9:00 PM</strong></div>
+        </div>
+        <a class="btn" style="margin-top:14px;" href="{{ url_for('products') }}">View products</a>
+    </section>
+</div>
+{% endblock %}

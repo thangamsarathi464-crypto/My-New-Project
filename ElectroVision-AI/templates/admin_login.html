@@ -1,0 +1,87 @@
+{% extends "bare.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+
+    <section class="auth-hero">
+        <div class="brand">
+            <span class="brand-mark">{{ icon('bolt') }}</span>
+            <span class="brand-name">ElectroVision
+                <span class="brand-sub">Showroom manager</span>
+            </span>
+        </div>
+
+        <h2>Run your showroom <span>smarter, faster</span>.</h2>
+        <p>Record sales, watch your stock and know which customers are ready to buy, all in one place.</p>
+
+        <div class="feature-list">
+            <div class="feature">
+                <span class="chip">{{ icon('sale') }}</span>
+                <div>Fast sales recording<small>Stock updates automatically</small></div>
+            </div>
+            <div class="feature">
+                <span class="chip">{{ icon('alert') }}</span>
+                <div>Low stock alerts<small>Never run out of a best seller</small></div>
+            </div>
+            <div class="feature">
+                <span class="chip">{{ icon('spark') }}</span>
+                <div>AI purchase prediction<small>94% accurate on test data</small></div>
+            </div>
+        </div>
+    </section>
+
+    <div class="auth-card panel" id="authCard">
+        <h1>Welcome back</h1>
+        <p class="sub">Owners and shopkeepers sign in here.</p>
+
+        {% if error %}
+        <div class="notice danger" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('admin_login') }}">
+            <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+            <div class="field">
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" autocomplete="username" autofocus required>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="pw-wrap">
+                    <input id="password" name="password" type="password" autocomplete="current-password" required>
+                    <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password">Show</button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" style="margin-top:6px;">Sign in</button>
+        </form>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script>
+    // show / hide password
+    var pw = document.getElementById("password");
+    var toggle = document.getElementById("pwToggle");
+    toggle.addEventListener("click", function () {
+        var hidden = pw.type === "password";
+        pw.type = hidden ? "text" : "password";
+        toggle.textContent = hidden ? "Hide" : "Show";
+        toggle.setAttribute("aria-label", hidden ? "Hide password" : "Show password");
+    });
+
+    // gentle 3D tilt that follows the mouse
+    var card = document.getElementById("authCard");
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce && window.matchMedia("(hover: hover)").matches) {
+        document.addEventListener("mousemove", function (e) {
+            var x = (e.clientX / window.innerWidth - 0.5) * 2;
+            var y = (e.clientY / window.innerHeight - 0.5) * 2;
+            card.style.transform = "perspective(900px) rotateY(" + (x * 5) + "deg) rotateX(" + (-y * 5) + "deg)";
+        });
+        document.addEventListener("mouseleave", function () { card.style.transform = ""; });
+    }
+</script>
+{% endblock %}

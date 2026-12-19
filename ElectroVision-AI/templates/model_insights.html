@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Model insights{% endblock %}
+{% block heading %}Model insights{% endblock %}
+{% block sub %}<p>How well the purchase prediction model works, and which customer details it relies on most.</p>{% endblock %}
+{% block content %}
+{% if not metrics %}
+<div class="notice warn">No results yet. Run <code>python evaluate_model.py</code> once and refresh this page.</div>
+{% else %}
+{% set rf = metrics.models[0] %}
+<div class="stats">
+    <div class="stat"><div class="label">Accuracy</div><div class="value">{{ rf.accuracy }}%</div><div class="note">on {{ metrics.test_records }} unseen records</div></div>
+    <div class="stat blue"><div class="label">Precision</div><div class="value">{{ rf.precision }}%</div><div class="note">"Likely" calls that were right</div></div>
+    <div class="stat amber"><div class="label">Recall</div><div class="value">{{ rf.recall }}%</div><div class="note">real buyers the model found</div></div>
+    <div class="stat slate"><div class="label">ROC-AUC</div><div class="value">{{ rf.roc_auc }}%</div><div class="note">how well it separates buyers</div></div>
+</div>
+
+<section class="panel flush">
+    <div class="panel-head"><h2>Model comparison</h2><span class="hint">Trained on {{ metrics.records - metrics.test_records }} records, tested on {{ metrics.test_records }}</span></div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Model</th><th class="num">Accuracy</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">ROC-AUC</th><th class="num">5-fold accuracy</th></tr>
+            </thead>
+            <tbody>
+            {% for m in metrics.models %}
+                <tr>
+                    <td class="strong">{{ m.name }}{% if loop.first %} <span class="pill ok">in use</span>{% endif %}</td>
+                    <td class="num">{{ m.accuracy }}%</td><td class="num">{{ m.precision }}%</td><td class="num">{{ m.recall }}%</td>
+                    <td class="num">{{ m.f1 }}%</td><td class="num">{{ m.roc_auc }}%</td><td class="num">{{ m.cv_accuracy }}%</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>Charts</h2></div>
+    <div class="charts">
+        <figure>
+            <img src="{{ url_for('static', filename='images/feature_importance.png') }}" alt="Bar chart of feature importance">
+            <figcaption>A longer bar means the model leans on that detail more.</figcaption>
+        </figure>
+        <figure>
+            <img src="{{ url_for('static', filename='images/confusion_matrix.png') }}" alt="Confusion matrix">
+            <figcaption>Diagonal boxes are correct predictions. The other two are mistakes.</figcaption>
+        </figure>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

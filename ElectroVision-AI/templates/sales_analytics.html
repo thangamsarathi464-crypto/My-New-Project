@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Sales analytics{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>{% endblock %}
+{% block heading %}Sales analytics{% endblock %}
+{% block sub %}<p>Revenue by showroom, category, brand and month.</p>{% endblock %}
+{% block actions %}<a class="btn" href="{{ url_for('reports') }}">Reports</a>{% endblock %}
+
+{% block content %}
+<div class="stats">
+    <div class="stat blue"><div class="label">Sales orders</div><div class="value">{{ stats.total_orders or 0 }}</div></div>
+    <div class="stat slate"><div class="label">Products sold</div><div class="value">{{ stats.total_products or 0 }}</div></div>
+    <div class="stat"><div class="label">Total revenue</div><div class="value">₹{{ "{:,.2f}".format((stats.total_revenue or 0)|float) }}</div></div>
+</div>
+
+<div class="grid-eq">
+    <section class="panel"><div class="panel-head"><h2>Revenue by showroom</h2></div><div class="chart-box short"><canvas id="showroomChart"></canvas></div></section>
+    <section class="panel"><div class="panel-head"><h2>Revenue by category</h2></div><div class="chart-box short"><canvas id="categoryChart"></canvas></div></section>
+    <section class="panel"><div class="panel-head"><h2>Revenue by brand</h2></div><div class="chart-box short"><canvas id="brandChart"></canvas></div></section>
+    <section class="panel"><div class="panel-head"><h2>Monthly revenue</h2></div><div class="chart-box short"><canvas id="monthlyChart"></canvas></div></section>
+</div>
+
+<script id="showroomData" type="application/json">{{ showroom_data | tojson }}</script>
+<script id="categoryData" type="application/json">{{ category_data | tojson }}</script>
+<script id="brandData" type="application/json">{{ brand_data | tojson }}</script>
+<script id="monthlyData" type="application/json">{{ monthly_data | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const read = id => JSON.parse(document.getElementById(id).textContent);
+const showroomData = read("showroomData");
+const categoryData = read("categoryData");
+const brandData = read("brandData");
+const monthlyData = read("monthlyData");
+
+Chart.defaults.font.family = '"IBM Plex Sans", sans-serif';
+Chart.defaults.color = "#6a778a";
+Chart.defaults.animation = { duration: 1500, easing: "easeOutQuart" };
+
+const rupee = v => "₹" + Number(v).toLocaleString("en-IN");
+const grid = { color: "#eceff4" };
+const palette = ["#6366f1", "#ec4899", "#f59e0b", "#10b981", "#06b6d4", "#8b5cf6", "#ef4444"];
+const tip = { callbacks: { label: c => rupee(c.parsed.y !== undefined && c.chart.options.indexAxis !== "y" ? c.parsed.y : (c.parsed.x !== undefined ? c.parsed.x : c.parsed)) } };
+
+function draw(id, data, make) {
+    const canvas = document.getElementById(id);
+    if (!data.length) {
+        canvas.parentElement.innerHTML = '<div class="empty">No sales recorded yet.</div>';
+        return;
+    }
+    new Chart(canvas, make());
+}
+
+draw("showroomChart", showroomData, () => ({
+    type: "bar",
+    data: { labels: showroomData.map(i => i.showroom_name), datasets: [{ data: showroomData.map(i => Number(i.revenue)), backgroundColor: palette, borderRadius: 4, maxBarThickness: 56 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tip }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: grid, ticks: { callback: rupee } } } }
+}));
+
+draw("categoryChart", categoryData, () => ({
+    type: "doughnut",
+    data: { labels: categoryData.map(i => i.product_category), datasets: [{ data: categoryData.map(i => Number(i.revenue)), backgroundColor: palette, borderColor: "#fff", borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "right", labels: { usePointStyle: true, padding: 14 } }, tooltip: { callbacks: { label: c => c.label + ": " + rupee(c.parsed) } } } }
+}));
+
+draw("brandChart", brandData, () => ({
+    type: "bar",
+    data: { labels: brandData.map(i => i.product_brand), datasets: [{ data: brandData.map(i => Number(i.revenue)), backgroundColor: ["#6366f1", "#ec4899", "#f59e0b", "#10b981", "#06b6d4", "#8b5cf6", "#ef4444"], borderRadius: 4, maxBarThickness: 28 }] },
+    options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => rupee(c.parsed.x) } } }, scales: { y: { grid: { display: false } }, x: { beginAtZero: true, grid: grid, ticks: { callback: rupee } } } }
+}));
+
+draw("monthlyChart", monthlyData, () => ({
+    type: "line",
+    data: { labels: monthlyData.map(i => i.month), datasets: [{ data: monthlyData.map(i => Number(i.revenue)), borderColor: "#6366f1", backgroundColor: "rgba(99,102,241,.16)", fill: true, tension: 0.25, borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: "#fff", pointBorderColor: "#6366f1", pointBorderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: "index" }, plugins: { legend: { display: false }, tooltip: tip }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: grid, ticks: { callback: rupee } } } }
+}));
+</script>
+{% endblock %}

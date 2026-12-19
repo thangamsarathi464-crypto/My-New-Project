@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Training data{% endblock %}
+{% block heading %}Training data{% endblock %}
+{% block sub %}<p>The customer records the prediction model learned from.</p>{% endblock %}
+{% block content %}
+<div class="stats">
+    <div class="stat slate"><div class="label">Total records</div><div class="value">{{ "{:,}".format(total_records|int) }}</div></div>
+    <div class="stat blue"><div class="label">Page</div><div class="value">{{ page }} <span class="muted" style="font-size:16px;font-weight:500;">of {{ total_pages }}</span></div></div>
+</div>
+
+<section class="panel flush">
+    <div class="table-wrap">
+        <table>
+            <thead><tr>{% for column in columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
+            <tbody>
+            {% for record in records %}
+                <tr>{% for column in columns %}<td>{{ record[column] }}</td>{% endfor %}</tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="toolbar" style="padding:14px 22px;justify-content:space-between;margin:0;border-top:1px solid var(--line-2);">
+        {% if page > 1 %}<a class="btn btn-sm" href="/dataset?page={{ page - 1 }}">Previous</a>{% else %}<span></span>{% endif %}
+        <span class="muted">Page {{ page }} of {{ total_pages }}</span>
+        {% if page < total_pages %}<a class="btn btn-sm" href="/dataset?page={{ page + 1 }}">Next</a>{% else %}<span></span>{% endif %}
+    </div>
+</section>
+{% endblock %}

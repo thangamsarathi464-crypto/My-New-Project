@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Customers{% endblock %}
+{% block heading %}Customers{% endblock %}
+{% block sub %}<p>Customers are added automatically when you make a prediction for them.</p>{% endblock %}
+{% block content %}
+<div class="stats">
+    <div class="stat blue">
+        <div class="label">Customers</div>
+        <div class="value">{{ total_customers }}</div>
+    </div>
+    <div class="stat">
+        <div class="label">Predictions made</div>
+        <div class="value">{{ total_predictions }}</div>
+    </div>
+</div>
+
+<section class="panel flush">
+    <div class="panel-head">
+        <h2>Customer list</h2>
+        <input type="search" id="searchInput" placeholder="Search name or phone" aria-label="Search customers" style="max-width:260px;">
+    </div>
+    <div class="table-wrap">
+        <table id="customerTable">
+            <thead>
+                <tr>
+                    <th>#</th><th>ID</th><th>Name</th><th>Phone</th><th class="num">Age</th>
+                    <th>Gender</th><th class="num">Predictions</th><th>Last activity</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for customer in customers %}
+                <tr>
+                    <td class="muted">{{ loop.index }}</td>
+                    <td class="muted">{{ customer.customer_id }}</td>
+                    <td class="strong">{{ customer.customer_name }}</td>
+                    <td>{{ customer.phone }}</td>
+                    <td class="num">{{ customer.customer_age or '-' }}</td>
+                    <td>{{ customer.customer_gender or '-' }}</td>
+                    <td class="num"><span class="pill info">{{ customer.total_predictions }}</span></td>
+                    <td class="nowrap">{{ customer.last_activity or 'No activity' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="8"><div class="empty"><h3>No customers yet</h3>Make a prediction for a customer and they will be listed here.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("searchInput").addEventListener("input", function () {
+    const value = this.value.toLowerCase();
+    document.querySelectorAll("#customerTable tbody tr").forEach(function (row) {
+        row.style.display = row.innerText.toLowerCase().includes(value) ? "" : "none";
+    });
+});
+</script>
+{% endblock %}

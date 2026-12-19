@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Recommendations{% endblock %}
+{% block heading %}Recommendations{% endblock %}
+{% block sub %}<p>Products to push, based on past sales and what is in stock right now.</p>{% endblock %}
+
+{% block content %}
+{% if recommendations %}
+<div class="stats" style="grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));">
+    {% for item in recommendations %}
+    <div class="stat {{ '' if item.units_sold > 0 else 'slate' }}" style="padding:18px 20px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <div>
+                <div class="strong" style="font-size:16.5px;">{{ item.product_name }}</div>
+                <div class="muted" style="font-size:13.5px;">{{ item.product_category }} · {{ item.product_brand }}</div>
+            </div>
+            {% if item.units_sold > 0 %}<span class="pill ok">Popular</span>{% else %}<span class="pill">In stock</span>{% endif %}
+        </div>
+        <div class="value" style="font-size:24px;margin:10px 0 12px;">₹{{ "{:,.2f}".format(item.unit_price|float) }}</div>
+        <div class="rows" style="font-size:14px;">
+            <div class="row" style="padding:7px 0;"><span>Showroom</span><strong>{{ item.showroom_name }}</strong></div>
+            <div class="row" style="padding:7px 0;"><span>In stock</span><strong>{{ item.quantity }}</strong></div>
+            <div class="row" style="padding:7px 0;"><span>Units sold</span><strong>{{ item.units_sold }}</strong></div>
+            <div class="row" style="padding:7px 0;"><span>Revenue</span><strong>₹{{ "{:,.2f}".format(item.revenue|float) }}</strong></div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="panel">
+    <div class="empty">
+        <h3>No products available</h3>
+        {% if session.get('role') == 'owner' %}
+            Add products with available quantity on the Stock page.<br>
+            <a class="btn btn-primary" href="{{ url_for('stock') }}">Go to stock</a>
+        {% else %}
+            No products are in stock right now. Ask the owner to add stock.
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

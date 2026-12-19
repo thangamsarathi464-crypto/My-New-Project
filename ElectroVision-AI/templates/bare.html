@@ -1,0 +1,23 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}ElectroVision{% endblock %} | ElectroVision</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <main class="bare">
+        <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+        <span class="float-icon f1">{{ icon('bolt') }}</span>
+        <span class="float-icon f2">{{ icon('chart') }}</span>
+        <span class="float-icon f3">{{ icon('spark') }}</span>
+        <span class="float-icon f4">{{ icon('box') }}</span>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

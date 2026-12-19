@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Products{% endblock %}
+{% block head %}
+<style>
+    .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+    .product-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; display: flex; flex-direction: column; }
+    .product-card .photo { aspect-ratio: 4 / 3; background: var(--line-2); overflow: hidden; }
+    .product-card .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .product-card .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .product-card .cat { font-size: 12.5px; color: var(--muted); }
+    .product-card h3 { font-size: 16.5px; font-weight: 600; }
+    .product-card .price { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 8px 0 2px; }
+    .product-card .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+    .product-card .room { font-size: 13px; color: var(--muted); }
+    .product-card .btn { margin-top: 14px; }
+    .product-card.soldout .photo img { filter: grayscale(1); opacity: .6; }
+</style>
+{% endblock %}
+{% block heading %}Products{% endblock %}
+{% block sub %}<p>Everything currently in stock, across both showrooms.</p>{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{{ url_for('sales') }}">Record sale</a>{% endblock %}
+
+{% block content %}
+{% if items %}
+<div class="toolbar">
+    <input type="search" id="search" placeholder="Search products" aria-label="Search products">
+    <select id="categoryFilter" aria-label="Filter by category">
+        <option value="">All categories</option>
+        {% for c in categories %}<option value="{{ c|lower }}">{{ c }}</option>{% endfor %}
+    </select>
+    <select id="showroomFilter" aria-label="Filter by showroom">
+        <option value="">All showrooms</option>
+        {% for name in items|map(attribute='showroom_name')|unique|list %}<option value="{{ name|lower }}">{{ name }}</option>{% endfor %}
+    </select>
+    <span class="muted" id="count" style="margin-left:auto;font-size:13px;"></span>
+</div>
+
+<div class="product-grid" id="productGrid">
+    {% for item in items %}
+    <article class="product-card {{ 'soldout' if item.quantity <= 0 }}"
+             data-category="{{ item.product_category|lower }}"
+             data-showroom="{{ item.showroom_name|lower }}">
+        <div class="photo">
+            <img src="{{ item.image }}" alt="{{ item.product_brand }} {{ item.product_name }}" loading="lazy"
+                 onerror="this.onerror=null;this.src='{{ item.fallback_image }}';">
+        </div>
+        <div class="body">
+            <span class="cat">{{ item.product_category }} · {{ item.product_brand }}</span>
+            <h3>{{ item.product_name }}</h3>
+            <div class="price">₹{{ "{:,.0f}".format(item.unit_price|float) }}</div>
+            <div class="meta">
+                {% if item.quantity <= 0 %}<span class="pill danger">Out of stock</span>
+                {% elif item.quantity <= low_stock_limit %}<span class="pill warn">{{ item.quantity }} left</span>
+                {% else %}<span class="pill ok">{{ item.quantity }} in stock</span>{% endif %}
+                <span class="room">{{ item.showroom_name }}</span>
+            </div>
+            {% if item.quantity > 0 %}<a class="btn btn-primary" href="{{ url_for('sales') }}">Record sale</a>{% endif %}
+        </div>
+    </article>
+    {% endfor %}
+</div>
+<div id="noResults" class="panel empty" style="display:none;">No products match your search.</div>
+
+{% else %}
+<div class="panel">
+    <div class="empty">
+        <h3>No products yet</h3>
+        {% if session.get('role') == 'owner' %}Add products on the Stock page.<br><a class="btn btn-primary" href="{{ url_for('stock') }}">Go to stock</a>{% else %}Ask the owner to add stock.{% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const search = document.getElementById("search");
+if (search) {
+    const categoryFilter = document.getElementById("categoryFilter");
+    const showroomFilter = document.getElementById("showroomFilter");
+    const cards = document.querySelectorAll(".product-card");
+
+    function applyFilters() {
+        const text = search.value.toLowerCase().trim();
+        let visible = 0;
+
+        cards.forEach(function (card) {
+            const ok =
+                card.innerText.toLowerCase().includes(text) &&
+                (categoryFilter.value === "" || card.dataset.category === categoryFilter.value) &&
+                (showroomFilter.value === "" || card.dataset.showroom === showroomFilter.value);
+            card.style.display = ok ? "" : "none";
+            if (ok) visible++;
+        });
+
+        document.getElementById("noResults").style.display = visible ? "none" : "block";
+        document.getElementById("count").textContent = visible + " of " + cards.length + " products";
+    }
+
+    [search, categoryFilter, showroomFilter].forEach(function (el) { el.addEventListener("input", applyFilters); });
+    applyFilters();
+}
+</script>
+{% endblock %}

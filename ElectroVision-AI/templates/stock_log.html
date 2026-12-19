@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Stock log{% endblock %}
+{% block heading %}Stock log{% endblock %}
+{% block sub %}<p>Every time stock is added or removed, it is recorded here with who did it and when.</p>{% endblock %}
+{% block actions %}<a class="btn" href="{{ url_for('stock') }}">Go to stock</a>{% endblock %}
+{% block content %}
+{% if not log_ready %}
+<div class="notice warn">
+    <strong>The stock log table is not created yet.</strong>
+    Run <code>database/stock_log.sql</code> in MySQL Workbench once, then add or remove some stock.
+</div>
+{% else %}
+<section class="panel flush">
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>When</th><th>By</th><th>Product</th><th>Showroom</th>
+                    <th>Action</th><th class="num">Change</th><th class="num">Before</th><th class="num">After</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for r in records %}
+                <tr>
+                    <td class="nowrap">{{ r.changed_at }}</td>
+                    <td>{{ r.changed_by }}</td>
+                    <td class="strong">{{ r.product_brand or '' }} {{ r.product_name or 'Deleted product' }}</td>
+                    <td>{{ r.showroom_name or '-' }}</td>
+                    <td><span class="pill {{ r.action }}">{{ r.action }}</span></td>
+                    <td class="num">{{ r.quantity_change }}</td>
+                    <td class="num">{{ r.quantity_before }}</td>
+                    <td class="num strong">{{ r.quantity_after }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="8"><div class="empty"><h3>No stock changes yet</h3>Add or remove stock on the Stock page and it will show up here.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

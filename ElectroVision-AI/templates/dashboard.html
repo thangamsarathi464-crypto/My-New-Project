@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Dashboard{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block sub %}<p>Sales and purchase predictions across all showrooms.</p>{% endblock %}
+{% block actions %}
+    <a class="btn btn-primary" href="{{ url_for('sales') }}">{{ icon('plus') }}Record sale</a>
+    <a class="btn" href="{{ url_for('prediction') }}">Predict purchase</a>
+{% endblock %}
+
+{% block content %}
+{% if low_stock_items %}
+<div class="notice warn">
+    <strong>{{ low_stock_items|length }} product{{ '' if low_stock_items|length == 1 else 's' }} running low.</strong>
+    {% if session.get('role') == 'owner' %}<a href="{{ url_for('stock') }}">Update stock</a>{% else %}Tell the owner to restock.{% endif %}
+    <ul>
+    {% for item in low_stock_items %}
+        <li>{{ item.product_brand }} {{ item.product_name }} ({{ item.showroom_name }}): <strong>{{ item.quantity }} left</strong></li>
+    {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<div class="stats">
+    <div class="stat">
+        <div class="label">Total revenue</div>
+        <div class="value">₹{{ "{:,.0f}".format((monthly_sales|sum(attribute='revenue'))|float) }}</div>
+        <div class="note">All recorded sales</div>
+    </div>
+    <div class="stat blue">
+        <div class="label">Predictions made</div>
+        <div class="value">{{ stats.total_predictions }}</div>
+        <div class="note">Saved in prediction history</div>
+    </div>
+    <div class="stat">
+        <div class="label">Likely to purchase</div>
+        <div class="value">{{ stats.likely_count }}</div>
+        <div class="note">Customers the model expects to buy</div>
+    </div>
+    <div class="stat red">
+        <div class="label">Unlikely to purchase</div>
+        <div class="value">{{ stats.unlikely_count }}</div>
+        <div class="note">Customers who may need a nudge</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div>
+        <section class="panel">
+            <div class="panel-head"><h2>Monthly revenue</h2><span class="hint">From recorded sales</span></div>
+            <div class="chart-box"><canvas id="salesChart"></canvas></div>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Revenue by showroom</h2></div>
+            <div class="chart-box short"><canvas id="showroomChart"></canvas></div>
+        </section>
+    </div>
+
+    <div>
+        <section class="panel">
+            <div class="panel-head"><h2>Prediction results</h2></div>
+            <div class="chart-box short">
+                <canvas id="categoryChart" data-likely="{{ stats.likely_count }}" data-unlikely="{{ stats.unlikely_count }}"></canvas>
+            </div>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Shortcuts</h2></div>
+            <div class="rows">
+                <div class="row"><a href="{{ url_for('sales') }}">Record a sale</a></div>
+                <div class="row"><a href="{{ url_for('sales_history') }}">Sales history</a></div>
+                <div class="row"><a href="{{ url_for('prediction') }}">Predict a purchase</a></div>
+                {% if session.get('role') == 'owner' %}
+                <div class="row"><a href="{{ url_for('stock') }}">Manage stock</a></div>
+                <div class="row"><a href="{{ url_for('reports') }}">View reports</a></div>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+</div>
+
+<script id="monthlySalesData" type="application/json">{{ monthly_sales | tojson }}</script>
+<script id="showroomData" type="application/json">{{ showroom_data | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    Chart.defaults.font.family = '"IBM Plex Sans", sans-serif';
+    Chart.defaults.color = "#6a778a";
+    Chart.defaults.animation = { duration: 1500, easing: "easeOutQuart" };
+
+    const rupee = v => "₹" + Number(v).toLocaleString("en-IN");
+    const monthly = JSON.parse(document.getElementById("monthlySalesData").textContent);
+    const rooms = JSON.parse(document.getElementById("showroomData").textContent);
+    const grid = { color: "#eceff4" };
+
+    function empty(canvas, text) {
+        canvas.parentElement.innerHTML = '<div class="empty">' + text + "</div>";
+    }
+
+    const salesCanvas = document.getElementById("salesChart");
+    if (monthly.length) {
+        new Chart(salesCanvas, {
+            type: "line",
+            data: {
+                labels: monthly.map(m => m.month),
+                datasets: [{
+                    data: monthly.map(m => Number(m.revenue)),
+                    borderColor: "#6366f1", backgroundColor: "rgba(99,102,241,.16)",
+                    fill: true, tension: 0.25, borderWidth: 2.5,
+                    pointRadius: 4, pointBackgroundColor: "#fff", pointBorderColor: "#6366f1", pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { intersect: false, mode: "index" },
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => rupee(c.parsed.y) } } },
+                scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: grid, ticks: { callback: rupee } } }
+            }
+        });
+    } else { empty(salesCanvas, "No sales recorded yet."); }
+
+    const roomCanvas = document.getElementById("showroomChart");
+    if (rooms.length) {
+        new Chart(roomCanvas, {
+            type: "bar",
+            data: {
+                labels: rooms.map(r => r.showroom_name),
+                datasets: [{
+                    data: rooms.map(r => Number(r.revenue)),
+                    backgroundColor: ["#6366f1", "#ec4899", "#f59e0b", "#10b981", "#06b6d4", "#8b5cf6", "#ef4444"],
+                    borderRadius: 4, maxBarThickness: 48
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => rupee(c.parsed.y) } } },
+                scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: grid, ticks: { callback: rupee } } }
+            }
+        });
+    } else { empty(roomCanvas, "No showroom sales yet."); }
+
+    const predCanvas = document.getElementById("categoryChart");
+    const likely = Number(predCanvas.dataset.likely || 0);
+    const unlikely = Number(predCanvas.dataset.unlikely || 0);
+    if (likely + unlikely > 0) {
+        new Chart(predCanvas, {
+            type: "doughnut",
+            data: { labels: ["Likely to purchase", "Unlikely to purchase"], datasets: [{ data: [likely, unlikely], backgroundColor: ["#10b981", "#f43f5e"], borderWidth: 2, borderColor: "#fff" }] },
+            options: { responsive: true, maintainAspectRatio: false, cutout: "66%", plugins: { legend: { position: "bottom", labels: { usePointStyle: true, padding: 16 } } } }
+        });
+    } else { empty(predCanvas, "No predictions yet."); }
+});
+</script>
+{% endblock %}
